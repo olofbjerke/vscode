@@ -16,6 +16,7 @@ import { OvertypingCapturer } from '../../suggest/browser/suggestOvertypingCaptu
 import * as nls from '../../../../nls.js';
 import { ILabelService } from '../../../../platform/label/common/label.js';
 import { WORKSPACE_EXTENSION, isSingleFolderWorkspaceIdentifier, toWorkspaceIdentifier, IWorkspaceContextService, ISingleFolderWorkspaceIdentifier, IWorkspaceIdentifier, isEmptyWorkspaceIdentifier } from '../../../../platform/workspace/common/workspace.js';
+import { env } from '../../../../base/common/process.js';
 
 export const KnownSnippetVariableNames = Object.freeze<{ [key: string]: true }>({
 	'CURRENT_YEAR': true,
@@ -53,7 +54,8 @@ export const KnownSnippetVariableNames = Object.freeze<{ [key: string]: true }>(
 	'WORKSPACE_FOLDER': true,
 	'RANDOM': true,
 	'RANDOM_HEX': true,
-	'UUID': true
+	'UUID': true,
+	'USERNAME': true
 });
 
 export class CompositeSnippetVariableResolver implements VariableResolver {
@@ -377,5 +379,25 @@ export class RandomBasedVariableResolver implements VariableResolver {
 		}
 
 		return undefined;
+	}
+}
+
+export class UsernameBasedVariableResolver implements VariableResolver {
+	resolve(variable: Variable): string | undefined {
+		const { name } = variable;
+
+		if (name === 'USERNAME') {
+			return this._resolveUsername();
+		}
+
+		return undefined;
+	}
+
+	private _resolveUsername(): string {
+		// Try to get username from environment variables
+		// On Unix-like systems (macOS, Linux): USER or LOGNAME
+		// On Windows: USERNAME
+		const username = env['USERNAME'] || env['USER'] || env['LOGNAME'];
+		return username || 'unknown';
 	}
 }

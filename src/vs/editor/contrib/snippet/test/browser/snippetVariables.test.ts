@@ -14,7 +14,7 @@ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/tes
 import { Selection } from '../../../../common/core/selection.js';
 import { TextModel } from '../../../../common/model/textModel.js';
 import { SnippetParser, Variable, VariableResolver } from '../../browser/snippetParser.js';
-import { ClipboardBasedVariableResolver, CompositeSnippetVariableResolver, ModelBasedVariableResolver, SelectionBasedVariableResolver, TimeBasedVariableResolver, WorkspaceBasedVariableResolver } from '../../browser/snippetVariables.js';
+import { ClipboardBasedVariableResolver, CompositeSnippetVariableResolver, ModelBasedVariableResolver, SelectionBasedVariableResolver, TimeBasedVariableResolver, UsernameBasedVariableResolver, WorkspaceBasedVariableResolver } from '../../browser/snippetVariables.js';
 import { createTextModel } from '../../../../test/common/testTextModel.js';
 import { ILabelService } from '../../../../../platform/label/common/label.js';
 import { IWorkspace, IWorkspaceContextService, toWorkspaceFolder } from '../../../../../platform/workspace/common/workspace.js';
@@ -444,5 +444,39 @@ suite('Snippet Variables Resolver', function () {
 		}
 
 		model.dispose();
+	});
+
+	test('Add USERNAME variable #64599', function () {
+		const resolver = new UsernameBasedVariableResolver();
+
+		// USERNAME should resolve to a non-empty string
+		assertVariableResolve3(resolver, 'USERNAME');
+
+		// Get the actual resolved value
+		const snippet = new SnippetParser().parse('$USERNAME');
+		const variable = <Variable>snippet.children[0];
+		variable.resolve(resolver);
+
+		// The username should be defined and non-empty
+		const username = variable.toString();
+		assert.ok(username, 'USERNAME should resolve to a non-empty value');
+		assert.ok(username.length > 0, 'USERNAME should have a length greater than 0');
+	});
+
+	test('USERNAME variable resolves consistently', function () {
+		const resolver = new UsernameBasedVariableResolver();
+
+		// Resolve USERNAME twice to ensure it returns the same value
+		const snippet1 = new SnippetParser().parse('$USERNAME');
+		const variable1 = <Variable>snippet1.children[0];
+		variable1.resolve(resolver);
+		const username1 = variable1.toString();
+
+		const snippet2 = new SnippetParser().parse('$USERNAME');
+		const variable2 = <Variable>snippet2.children[0];
+		variable2.resolve(resolver);
+		const username2 = variable2.toString();
+
+		assert.strictEqual(username1, username2, 'USERNAME should resolve to the same value consistently');
 	});
 });
